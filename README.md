@@ -29,8 +29,8 @@
 - [x] Handle 0 hours / never played (already excluded)
 
 ## Phase 4: Global Features
-- [ ] Global leaderboard
-- [ ] Global rank
+- [x] Global leaderboard
+- [x] Global rank
 - [x] Visibility rules (public vs opt-in)
 
 ## Phase 5: Social & Profile

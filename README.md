@@ -1,50 +1,51 @@
 # Steam + Discord Bot
 
+
+# TODO
+
 ## Phase 1: Linking & Basic Profile
 - [x] Create database tables
-  - `users` (discord_id, steam_id, total_hours, last_updated)
-  - `user_games` (discord_id, app_id, name, playtime_minutes, etc.)
+  - `users` (discord_id, steam_id, steam_name, total_hours, last_updated)
+  - `user_games` (discord_id, app_id, name, playtime_minutes)
   - `guilds` (guild_id + server settings)
-  - `guild_members` (optional, for per-server opt-in tracking)
-- [x] `/steam link` command
-  - Accepts SteamID or profile URL
+- [x] `/steam link`
+  - Accepts SteamID, vanity, or profile URL
   - Resolves vanity URLs
-  - Stores Discord ↔ Steam mapping globally
-- [x] `/steam profile` command
-  - Shows a user’s total hours from cache
+  - Stores Discord ↔ Steam mapping + games
+- [x] `/steam unlink`
+- [x] `/steam refresh` (with cooldown, adds/removes games)
+- [x] Privacy tip about hiding games on Steam
 
-## Phase 2: Per-Server Total Time Leaderboard
-- [ ] Steam refresh function
-  - Calls GetOwnedGames
-  - Updates `users.total_hours`
-  - Upserts games into `user_games`
-  - Handles private profiles gracefully
-- [ ] Rate-limited background updater (or on-demand with cooldown)
-- [x] `/steam leaderboard` (server-scoped)
-  - Looks up users in the current guild
-  - Sorts by total hours
-  - Shows top 10 (or paginated)
-- [ ] Linking works across servers (global user data)
+## Phase 2: Server Leaderboards & Rank
+- [x] `/rank me` (personal rank)
+- [x] `/rank leaderboard` (paginated, top 50, your rank, #1 avatar)
+- [x] Member cache with rate-limit protection
+- [x] Mentions don’t ping
 
-## Phase 3: Per-Server Per-Game Leaderboard
-- [ ] Game lookup system (by name or app ID)
-  - Hardcode popular games / small cache / fuzzy match
-- [ ] `/steam leaderboard <game>`
-  - Filters `user_games` by app_id
-  - Scopes to current server
-  - Shows top players + hours in that game
-- [ ] Handle users with 0 hours / never played
-- [ ] Indexes on `user_games(app_id, playtime_minutes)`
+## Phase 3: Per-Game Features
+- [ ] Game lookup (name or app ID, fuzzy match)
+- [ ] `/rank game <game>` (your rank in a specific game)
+- [ ] `/rank leaderboard <game>` (per-game server leaderboard)
+- [ ] Handle 0 hours / never played
 
 ## Phase 4: Global Features
-- [ ] Global leaderboard command (or `/steam leaderboard total global` flag)
-- [ ] Decide visibility rules (public vs opt-in)
-- [ ] Optional tracking of shared servers
-- [ ] Refresh system scales (staggered updates + rate limiting)
-- [ ] Error handling and logging for API failures / private profiles
+- [ ] Global leaderboard
+- [ ] Global rank
+- [ ] Visibility rules (public vs opt-in)
+
+## Phase 5: Social & Profile
+- [ ] `/steam compare @user`
+- [ ] Better `/steam profile` embed (top games, avatar, etc.)
+
+## Phase 6: Server Settings & Safety
+- [ ] Per-server settings system
+- [ ] Channel toggle (restrict commands to certain channels)
+- [ ] Customizable per-server game blacklist
+- [ ] Unlink confirmation button
 
 ## Nice-to-Haves
-- [x] Privacy message for private profiles
-- [ ] Cooldown on manual refreshes
-- [x] Pagination on leaderboards
-- [ ] Clean embed formatting
+- [x] Pagination
+- [x] Clean embeds
+- [ ] Hours gained / most improved
+- [ ] Recent activity
+- [ ] Admin force-refresh

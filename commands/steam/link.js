@@ -5,6 +5,22 @@ const db = require('../../database.js');
 const refreshCooldowns = new Map();
 const REFRESH_COOLDOWN = 5 * 60 * 1000; // 5 minutes
 
+// link attempt tracking
+const linkAttempts = new Map();
+
+function cleanupLinkAttempts() {
+    const now = Date.now();
+    for (const [id, data] of linkAttempts) {
+        if (data.lockedUntil > 0 && now > data.lockedUntil && data.count === 0) {
+            linkAttempts.delete(id);
+        } else if (data.lockedUntil === 0 && data.count > 0 && now > (data.lastAttempt || 0) + 24 * 60 * 60 * 1000) {
+            linkAttempts.delete(id);
+        }
+    }
+}
+
+setInterval(cleanupLinkAttempts, 60 * 60 * 1000); // every hour
+
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('steam')
@@ -55,6 +71,32 @@ async function handleLink(interaction) {
     if (!apiKey) {
         return interaction.editReply('Steam API key is not configured.');
     }
+
+    // link attempt limit
+    const now = Date.now();
+    let data = linkAttempts.get(discordId) || { count: 0, lockedUntil: 0, lastAttempt: 0 };
+
+    if (now < data.lockedUntil) {
+        const hours = Math.ceil((data.lockedUntil - now) / 1000 / 60 / 60);
+        return interaction.editReply(`Too many attempts. Try again in **${hours}** hours.`);
+    }
+
+    if (data.lockedUntil > 0 && now >= data.lockedUntil) {
+        data.count = 0;
+        data.lockedUntil = 0;
+    }
+
+    data.count += 1;
+    data.lastAttempt = now;
+
+    if (data.count > 3) {
+        data.lockedUntil = now + 24 * 60 * 60 * 1000;
+        data.count = 0;
+        linkAttempts.set(discordId, data);
+        return interaction.editReply('Too many attempts. You are locked for **24 hours**.');
+    }
+
+    linkAttempts.set(discordId, data);
 
     // already linked check
     const existing = db.prepare('SELECT steam_id FROM users WHERE discord_id = ?').get(discordId);

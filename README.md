@@ -23,10 +23,10 @@
 - [x] Mentions don’t ping
 
 ## Phase 3: Per-Game Features
-- [ ] Game lookup (name or app ID, fuzzy match)
-- [ ] `/rank game <game>` (your rank in a specific game)
-- [ ] `/rank leaderboard <game>` (per-game server leaderboard)
-- [ ] Handle 0 hours / never played
+- [x] Game lookup (name or app ID, fuzzy match)
+- [x] `/rank game <game>` (your rank in a specific game)
+- [x] `/rank leaderboard <game>` (per-game server leaderboard)
+- [x] Handle 0 hours / never played (already excluded)
 
 ## Phase 4: Global Features
 - [ ] Global leaderboard

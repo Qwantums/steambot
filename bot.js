@@ -5,6 +5,7 @@ const { Client, Events, GatewayIntentBits, Collection, MessageFlags } = require(
 const fs = require('node:fs');
 const path = require('node:path');
 const { startScheduler } = require('./utils/scheduler.js');
+const db = require('./database.js');
 
 // bot client setup
 const client = new Client({
@@ -38,11 +39,33 @@ for (const folder of commandFolders) {
 // ready log
 client.once(Events.ClientReady, (readyClient) => {
     console.log(`Ready! Logged in as ${readyClient.user.tag}`);
-	startScheduler();
+    startScheduler();
 });
 
-// handle slash commands
+// handle interactions
 client.on(Events.InteractionCreate, async interaction => {
+    // autocomplete for game names
+    if (interaction.isAutocomplete()) {
+        const focused = interaction.options.getFocused().toLowerCase();
+
+        const games = db.prepare(`
+            SELECT DISTINCT app_id, name 
+            FROM user_games 
+            WHERE name LIKE ? 
+            ORDER BY name 
+            LIMIT 25
+        `).all(`%${focused}%`);
+
+        const choices = games.map(g => ({
+            name: g.name.slice(0, 100),
+            value: g.app_id.toString()
+        }));
+
+        await interaction.respond(choices);
+        return;
+    }
+
+    // slash commands
     if (!interaction.isChatInputCommand()) return;
 
     const command = interaction.client.commands.get(interaction.commandName);

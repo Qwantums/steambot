@@ -5,6 +5,7 @@ const { Client, Events, GatewayIntentBits, Collection, MessageFlags } = require(
 const fs = require('node:fs');
 const path = require('node:path');
 
+// bot client setup
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
@@ -13,6 +14,7 @@ const client = new Client({
 });
 client.commands = new Collection();
 
+// load commands from folders
 const commandsPath = path.join(__dirname, 'commands');
 const commandFolders = fs.readdirSync(commandsPath);
 
@@ -32,10 +34,12 @@ for (const folder of commandFolders) {
     }
 }
 
+// ready log
 client.once(Events.ClientReady, (readyClient) => {
     console.log(`Ready! Logged in as ${readyClient.user.tag}`);
 });
 
+// handle slash commands
 client.on(Events.InteractionCreate, async interaction => {
     if (!interaction.isChatInputCommand()) return;
 
@@ -55,8 +59,10 @@ client.on(Events.InteractionCreate, async interaction => {
     }
 });
 
+// login
 client.login(process.env.DISCORD_TOKEN);
 
+// clean shutdown
 process.on('SIGINT', () => {
     console.log('Shutting down');
     client.destroy();

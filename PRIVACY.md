@@ -11,6 +11,10 @@ When you use `/steam link` we store:
 
 This data is kept in a local database so the leaderboards and rank commands work.
 
+## Hiding Games
+Games you set to private or hidden on your Steam profile are not fetched by the bot and will not appear on leaderboards.
+If you do not want a game shown, hide it on Steam before linking or refresh your data after hiding it.
+
 ## Why We Store It
 To show your rank and server leaderboards.
 To avoid calling the Steam API every time.

@@ -1,6 +1,10 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const db = require('../../database.js');
 
+// refresh cooldown tracking
+const refreshCooldowns = new Map();
+const REFRESH_COOLDOWN = 5 * 60 * 1000; // 5 minutes
+
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('steam')
@@ -20,15 +24,23 @@ module.exports = {
             sub
                 .setName('unlink')
                 .setDescription('Unlink your Steam account')
+        )
+        .addSubcommand(sub =>
+            sub
+                .setName('refresh')
+                .setDescription('Refresh your Steam playtime data')
         ),
 
     async execute(interaction) {
         const sub = interaction.options.getSubcommand();
 
+        // route subcommands
         if (sub === 'link') {
             await handleLink(interaction);
         } else if (sub === 'unlink') {
             await handleUnlink(interaction);
+        } else if (sub === 'refresh') {
+            await handleRefresh(interaction);
         }
     },
 };
@@ -44,6 +56,7 @@ async function handleLink(interaction) {
         return interaction.editReply('Steam API key is not configured.');
     }
 
+    // already linked check
     const existing = db.prepare('SELECT steam_id FROM users WHERE discord_id = ?').get(discordId);
     if (existing) {
         return interaction.editReply(
@@ -53,6 +66,7 @@ async function handleLink(interaction) {
 
     let identifier = input.trim();
 
+    // clean url or vanity
     const urlMatch = identifier.match(/steamcommunity\.com\/(?:id|profiles)\/([a-zA-Z0-9_-]+)/i);
     if (urlMatch) {
         identifier = urlMatch[1];
@@ -64,6 +78,7 @@ async function handleLink(interaction) {
 
     let steamId64;
 
+    // raw id or resolve vanity
     if (/^\d{17}$/.test(identifier)) {
         steamId64 = identifier;
     } else {
@@ -84,6 +99,7 @@ async function handleLink(interaction) {
     }
 
     try {
+        // fetch owned games
         const gamesRes = await fetch(
             `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${apiKey}&steamid=${steamId64}&format=json&include_played_free_games=1&include_appinfo=1`
         );
@@ -97,6 +113,7 @@ async function handleLink(interaction) {
         const totalMinutes = games.reduce((sum, g) => sum + (g.playtime_forever || 0), 0);
         const totalHours = Math.round(totalMinutes / 60);
 
+        // get steam name
         let personaName = steamId64;
         try {
             const summaryRes = await fetch(
@@ -108,6 +125,7 @@ async function handleLink(interaction) {
             console.error('Failed to fetch persona name:', err);
         }
 
+        // save user
         db.prepare(`
             INSERT INTO users (discord_id, steam_id, steam_name, total_hours, last_updated)
             VALUES (?, ?, ?, ?, ?)
@@ -118,6 +136,7 @@ async function handleLink(interaction) {
                 last_updated = excluded.last_updated
         `).run(discordId, steamId64, personaName, totalHours, Date.now());
 
+        // save games
         const insertGame = db.prepare(`
             INSERT INTO user_games (discord_id, app_id, name, playtime_minutes)
             VALUES (?, ?, ?, ?)
@@ -137,7 +156,9 @@ async function handleLink(interaction) {
         insertMany(games);
 
         await interaction.editReply(
-            `Linked Steam account **${personaName}** (\`${steamId64}\`).\nTotal playtime: **${totalHours.toLocaleString()}** hours across **${games.length}** games.`
+            `Linked Steam account **${personaName}** (\`${steamId64}\`).\n` +
+            `Total playtime: **${totalHours.toLocaleString()}** hours across **${games.filter(g => (g.playtime_forever || 0) > 0).length}** games.\n\n` +
+            `Tip: Games you hide on your Steam profile will not appear here.`
         );
     } catch (err) {
         console.error(err);
@@ -155,8 +176,104 @@ async function handleUnlink(interaction) {
         return interaction.editReply('You do not have a Steam account linked.');
     }
 
+    // delete user data
     db.prepare('DELETE FROM user_games WHERE discord_id = ?').run(discordId);
     db.prepare('DELETE FROM users WHERE discord_id = ?').run(discordId);
 
     await interaction.editReply('Your Steam account has been unlinked.');
+}
+
+async function handleRefresh(interaction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const discordId = interaction.user.id;
+    const apiKey = process.env.STEAM_API_KEY;
+
+    // cooldown check
+    const lastRefresh = refreshCooldowns.get(discordId);
+    if (lastRefresh && Date.now() - lastRefresh < REFRESH_COOLDOWN) {
+        const remaining = Math.ceil((REFRESH_COOLDOWN - (Date.now() - lastRefresh)) / 1000);
+        return interaction.editReply(`Please wait **${remaining}** seconds before refreshing again.`);
+    }
+
+    const user = db.prepare('SELECT steam_id FROM users WHERE discord_id = ?').get(discordId);
+    if (!user) {
+        return interaction.editReply('You do not have a Steam account linked. Use `/steam link` first.');
+    }
+
+    const steamId64 = user.steam_id;
+
+    try {
+        // fetch fresh games
+        const gamesRes = await fetch(
+            `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${apiKey}&steamid=${steamId64}&format=json&include_played_free_games=1&include_appinfo=1`
+        );
+        const gamesData = await gamesRes.json();
+
+        if (!gamesData.response || gamesData.response.game_count === undefined) {
+            return interaction.editReply('Could not fetch games. Your profile may be private.');
+        }
+
+        const games = gamesData.response.games || [];
+        const currentAppIds = new Set(games.map(g => g.appid));
+
+        const existingRows = db.prepare('SELECT app_id FROM user_games WHERE discord_id = ?').all(discordId);
+        const existingAppIds = new Set(existingRows.map(r => r.app_id));
+
+        // find added and removed
+        const added = [...currentAppIds].filter(id => {
+            const game = games.find(g => g.appid === id);
+            return !existingAppIds.has(id) && (game?.playtime_forever || 0) > 0;
+        });
+        const removed = [...existingAppIds].filter(id => !currentAppIds.has(id));
+
+        const totalMinutes = games.reduce((sum, g) => sum + (g.playtime_forever || 0), 0);
+        const totalHours = Math.round(totalMinutes / 60);
+
+        // update user hours
+        db.prepare(`
+            UPDATE users
+            SET total_hours = ?, last_updated = ?
+            WHERE discord_id = ?
+        `).run(totalHours, Date.now(), discordId);
+
+        // upsert games
+        const upsert = db.prepare(`
+            INSERT INTO user_games (discord_id, app_id, name, playtime_minutes)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(discord_id, app_id) DO UPDATE SET
+                name = excluded.name,
+                playtime_minutes = excluded.playtime_minutes
+        `);
+
+        const upsertMany = db.transaction((games) => {
+            for (const game of games) {
+                const minutes = game.playtime_forever || 0;
+                if (minutes === 0) continue;
+                upsert.run(discordId, game.appid, game.name || 'Unknown', minutes);
+            }
+        });
+        upsertMany(games);
+
+        // remove hidden games
+        if (removed.length > 0) {
+            const remove = db.prepare('DELETE FROM user_games WHERE discord_id = ? AND app_id = ?');
+            const removeMany = db.transaction((ids) => {
+                for (const id of ids) remove.run(discordId, id);
+            });
+            removeMany(removed);
+        }
+
+        refreshCooldowns.set(discordId, Date.now());
+
+        let summary = `Refreshed your Steam data.\nTotal playtime: **${totalHours.toLocaleString()}** hours.`;
+        if (added.length > 0) summary += `\nAdded **${added.length}** game(s).`;
+        if (removed.length > 0) summary += `\nRemoved **${removed.length}** game(s).`;
+        if (added.length === 0 && removed.length === 0) summary += `\nNo games added or removed.`;
+
+        await interaction.editReply(summary);
+    } catch (err) {
+        console.error(err);
+        await interaction.editReply('Failed to refresh Steam data.');
+    }
 }

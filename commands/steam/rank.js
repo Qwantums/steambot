@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } = require('discord.js');
 const db = require('../../database.js');
 
+// member list cache
 const memberCache = new Map(); // guildId -> { ids: Set, fetchedAt: number }
 const CACHE_TTL = 45_000; // 45 seconds
 
@@ -39,6 +40,7 @@ module.exports = {
     async execute(interaction) {
         const sub = interaction.options.getSubcommand();
 
+        // route subcommands
         if (sub === 'me') {
             await handleMe(interaction);
         } else if (sub === 'leaderboard') {
@@ -109,6 +111,7 @@ async function handleLeaderboard(interaction) {
         return interaction.editReply('No linked Steam accounts with playtime in this server yet.');
     }
 
+    // find user rank
     const userIndex = serverRows.findIndex(row => row.discord_id === userId);
     const userRank = userIndex !== -1 ? userIndex + 1 : null;
     const userRow = userIndex !== -1 ? serverRows[userIndex] : null;
@@ -127,6 +130,7 @@ async function handleLeaderboard(interaction) {
             .setColor(0x1b2838)
             .setFooter({ text: `Page ${page + 1}/${totalPages} • Top ${top50.length}` });
 
+        // top player avatar
         if (page === 0 && top50.length > 0) {
             const topMember = guild.members.cache.get(top50[0].discord_id);
             if (topMember) {
@@ -175,6 +179,7 @@ async function handleLeaderboard(interaction) {
         allowedMentions: { parse: [] }
     });
 
+    // button collector
     const collector = message.createMessageComponentCollector({
         componentType: ComponentType.Button,
         time: 120_000

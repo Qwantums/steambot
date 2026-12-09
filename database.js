@@ -7,7 +7,8 @@ db.exec(`
         steam_id TEXT UNIQUE,
         steam_name TEXT,
         total_hours REAL DEFAULT 0,
-        last_updated INTEGER
+        last_updated INTEGER,
+        hide_from_global INTEGER DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS user_games (
@@ -24,5 +25,12 @@ db.exec(`
         PRIMARY KEY (discord_id, app_id)
     );
 `);
+
+// safe add if table already exists
+try {
+    db.exec(`ALTER TABLE users ADD COLUMN hide_from_global INTEGER DEFAULT 0;`);
+} catch (e) {
+    // column already exists
+}
 
 module.exports = db;

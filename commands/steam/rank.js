@@ -291,7 +291,7 @@ async function handleGlobalLeaderboard(interaction) {
     const rows = db.prepare(`
         SELECT discord_id, steam_name, total_hours
         FROM users
-        WHERE total_hours > 0
+        WHERE total_hours > 0 AND (hide_from_global = 0 OR hide_from_global IS NULL)
         ORDER BY total_hours DESC
     `).all();
 

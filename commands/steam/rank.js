@@ -2,8 +2,8 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 const db = require('../../database.js');
 
 // member list cache
-const memberCache = new Map(); // guildId -> { ids: Set, fetchedAt: number }
-const CACHE_TTL = 45_000; // 45 seconds
+const memberCache = new Map();
+const CACHE_TTL = 45_000;
 
 async function getServerMemberIds(guild) {
     const cached = memberCache.get(guild.id);
@@ -22,6 +22,10 @@ async function getServerMemberIds(guild) {
     }
 }
 
+function getGameById(appId) {
+    return db.prepare('SELECT app_id, name FROM user_games WHERE app_id = ? LIMIT 1').get(appId);
+}
+
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('rank')
@@ -35,16 +39,43 @@ module.exports = {
             sub
                 .setName('leaderboard')
                 .setDescription('Show the server leaderboard')
+        )
+        .addSubcommand(sub =>
+            sub
+                .setName('game')
+                .setDescription('Your rank in a specific game')
+                .addStringOption(option =>
+                    option
+                        .setName('game')
+                        .setDescription('Game name')
+                        .setRequired(true)
+                        .setAutocomplete(true)
+                )
+        )
+        .addSubcommand(sub =>
+            sub
+                .setName('gameleaderboard')
+                .setDescription('Server leaderboard for a specific game')
+                .addStringOption(option =>
+                    option
+                        .setName('game')
+                        .setDescription('Game name')
+                        .setRequired(true)
+                        .setAutocomplete(true)
+                )
         ),
 
     async execute(interaction) {
         const sub = interaction.options.getSubcommand();
 
-        // route subcommands
         if (sub === 'me') {
             await handleMe(interaction);
         } else if (sub === 'leaderboard') {
             await handleLeaderboard(interaction);
+        } else if (sub === 'game') {
+            await handleGame(interaction);
+        } else if (sub === 'gameleaderboard') {
+            await handleGameLeaderboard(interaction);
         }
     },
 };
@@ -111,7 +142,6 @@ async function handleLeaderboard(interaction) {
         return interaction.editReply('No linked Steam accounts with playtime in this server yet.');
     }
 
-    // find user rank
     const userIndex = serverRows.findIndex(row => row.discord_id === userId);
     const userRank = userIndex !== -1 ? userIndex + 1 : null;
     const userRow = userIndex !== -1 ? serverRows[userIndex] : null;
@@ -130,7 +160,6 @@ async function handleLeaderboard(interaction) {
             .setColor(0x1b2838)
             .setFooter({ text: `Page ${page + 1}/${totalPages} • Top ${top50.length}` });
 
-        // top player avatar
         if (page === 0 && top50.length > 0) {
             const topMember = guild.members.cache.get(top50[0].discord_id);
             if (topMember) {
@@ -179,7 +208,6 @@ async function handleLeaderboard(interaction) {
         allowedMentions: { parse: [] }
     });
 
-    // button collector
     const collector = message.createMessageComponentCollector({
         componentType: ComponentType.Button,
         time: 120_000
@@ -203,4 +231,73 @@ async function handleLeaderboard(interaction) {
     collector.on('end', () => {
         message.edit({ components: [] }).catch(() => {});
     });
+}
+
+async function handleGame(interaction) {
+    await interaction.deferReply();
+
+    const appId = interaction.options.getString('game');
+    const game = getGameById(appId);
+    if (!game) return interaction.editReply('Game not found.');
+
+    const guild = interaction.guild;
+    const userId = interaction.user.id;
+    const memberIds = await getServerMemberIds(guild);
+
+    const rows = db.prepare(`
+        SELECT discord_id, playtime_minutes
+        FROM user_games
+        WHERE app_id = ?
+        ORDER BY playtime_minutes DESC
+    `).all(game.app_id);
+
+    const serverRows = rows.filter(r => memberIds.has(r.discord_id) && r.playtime_minutes > 0);
+    const userIndex = serverRows.findIndex(r => r.discord_id === userId);
+
+    if (userIndex === -1) {
+        return interaction.editReply(`You have no recorded time in **${game.name}**.`);
+    }
+
+    const hours = Math.round(serverRows[userIndex].playtime_minutes / 60);
+    await interaction.editReply(
+        `You are **#${userIndex + 1}** in **${game.name}** with **${hours.toLocaleString()}** hours.`
+    );
+}
+
+async function handleGameLeaderboard(interaction) {
+    await interaction.deferReply();
+
+    const appId = interaction.options.getString('game');
+    const game = getGameById(appId);
+    if (!game) return interaction.editReply('Game not found.');
+
+    const guild = interaction.guild;
+    const memberIds = await getServerMemberIds(guild);
+
+    const rows = db.prepare(`
+        SELECT discord_id, playtime_minutes
+        FROM user_games
+        WHERE app_id = ? AND playtime_minutes > 0
+        ORDER BY playtime_minutes DESC
+        LIMIT 15
+    `).all(game.app_id);
+
+    const serverRows = rows.filter(r => memberIds.has(r.discord_id));
+
+    if (serverRows.length === 0) {
+        return interaction.editReply(`No one in this server has played **${game.name}**.`);
+    }
+
+    const lines = serverRows.map((row, i) => {
+        const hours = Math.round(row.playtime_minutes / 60);
+        return `**${i + 1}.** <@${row.discord_id}> — \`${hours.toLocaleString()}\` hrs`;
+    });
+
+    const embed = new EmbedBuilder()
+        .setTitle(`🏆 ${game.name}`)
+        .setColor(0x1b2838)
+        .setDescription(lines.join('\n'))
+        .setFooter({ text: guild.name });
+
+    await interaction.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
 }

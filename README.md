@@ -41,7 +41,7 @@
 - [ ] Per-server settings system
 - [ ] Channel toggle (restrict commands to certain channels)
 - [ ] Customizable per-server game blacklist
-- [ ] Unlink confirmation button
+- [x] Unlink confirmation button
 
 ## Nice-to-Haves
 - [x] Pagination

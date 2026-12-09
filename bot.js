@@ -4,6 +4,7 @@ require('./database.js');
 const { Client, Events, GatewayIntentBits, Collection, MessageFlags } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
+const { startScheduler } = require('./utils/scheduler.js');
 
 // bot client setup
 const client = new Client({
@@ -37,6 +38,7 @@ for (const folder of commandFolders) {
 // ready log
 client.once(Events.ClientReady, (readyClient) => {
     console.log(`Ready! Logged in as ${readyClient.user.tag}`);
+	startScheduler();
 });
 
 // handle slash commands

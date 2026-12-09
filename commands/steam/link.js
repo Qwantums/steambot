@@ -209,7 +209,7 @@ async function handleLink(interaction) {
         await interaction.editReply(
             `Linked Steam account **${personaName}** (\`${steamId64}\`).\n` +
             `Total playtime: **${totalHours.toLocaleString()}** hours across **${games.filter(g => (g.playtime_forever || 0) > 0).length}** games.\n\n` +
-            `Tip: Games you hide on your Steam profile will not appear here.`
+            `Note: Steam may still return games you've hidden on your profile.`
         );
     } catch (err) {
         console.error(err);

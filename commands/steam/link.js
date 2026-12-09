@@ -255,12 +255,58 @@ async function handleUnlink(interaction) {
         return interaction.editReply('You do not have a Steam account linked.');
     }
 
-    // delete user data
-    db.prepare('DELETE FROM user_games WHERE discord_id = ?').run(discordId);
-    db.prepare('DELETE FROM hidden_games WHERE discord_id = ?').run(discordId);
-    db.prepare('DELETE FROM users WHERE discord_id = ?').run(discordId);
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('confirm_unlink')
+            .setLabel('Confirm Unlink')
+            .setStyle(ButtonStyle.Danger),
+        new ButtonBuilder()
+            .setCustomId('cancel_unlink')
+            .setLabel('Cancel')
+            .setStyle(ButtonStyle.Secondary)
+    );
 
-    await interaction.editReply('Your Steam account has been unlinked.');
+    const message = await interaction.editReply({
+        content: 'Are you sure you want to unlink your Steam account? This will delete your data.',
+        components: [row]
+    });
+
+    const collector = message.createMessageComponentCollector({
+        componentType: ComponentType.Button,
+        time: 30_000
+    });
+
+    collector.on('collect', async (i) => {
+        if (i.user.id !== discordId) {
+            return i.reply({ content: 'This isn\'t your confirmation.', flags: MessageFlags.Ephemeral });
+        }
+
+        if (i.customId === 'confirm_unlink') {
+            db.prepare('DELETE FROM user_games WHERE discord_id = ?').run(discordId);
+            db.prepare('DELETE FROM hidden_games WHERE discord_id = ?').run(discordId);
+            db.prepare('DELETE FROM users WHERE discord_id = ?').run(discordId);
+
+            await i.update({
+                content: 'Your Steam account has been unlinked.',
+                components: []
+            });
+        } else {
+            await i.update({
+                content: 'Unlink cancelled.',
+                components: []
+            });
+        }
+        collector.stop();
+    });
+
+    collector.on('end', (collected) => {
+        if (collected.size === 0) {
+            interaction.editReply({
+                content: 'Unlink timed out.',
+                components: []
+            }).catch(() => {});
+        }
+    });
 }
 
 async function handleRefresh(interaction) {

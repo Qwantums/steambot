@@ -17,6 +17,12 @@ db.exec(`
         playtime_minutes INTEGER DEFAULT 0,
         PRIMARY KEY (discord_id, app_id)
     );
+
+    CREATE TABLE IF NOT EXISTS hidden_games (
+        discord_id TEXT,
+        app_id INTEGER,
+        PRIMARY KEY (discord_id, app_id)
+    );
 `);
 
 module.exports = db;

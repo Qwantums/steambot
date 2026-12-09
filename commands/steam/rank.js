@@ -245,10 +245,14 @@ async function handleGame(interaction) {
     const memberIds = await getServerMemberIds(guild);
 
     const rows = db.prepare(`
-        SELECT discord_id, playtime_minutes
-        FROM user_games
-        WHERE app_id = ?
-        ORDER BY playtime_minutes DESC
+        SELECT ug.discord_id, ug.playtime_minutes
+        FROM user_games ug
+        LEFT JOIN hidden_games hg 
+            ON hg.discord_id = ug.discord_id AND hg.app_id = ug.app_id
+        WHERE ug.app_id = ? 
+            AND ug.playtime_minutes > 0 
+            AND hg.app_id IS NULL
+        ORDER BY ug.playtime_minutes DESC
     `).all(game.app_id);
 
     const serverRows = rows.filter(r => memberIds.has(r.discord_id) && r.playtime_minutes > 0);
@@ -275,10 +279,14 @@ async function handleGameLeaderboard(interaction) {
     const memberIds = await getServerMemberIds(guild);
 
     const rows = db.prepare(`
-        SELECT discord_id, playtime_minutes
-        FROM user_games
-        WHERE app_id = ? AND playtime_minutes > 0
-        ORDER BY playtime_minutes DESC
+        SELECT ug.discord_id, ug.playtime_minutes
+        FROM user_games ug
+        LEFT JOIN hidden_games hg 
+            ON hg.discord_id = ug.discord_id AND hg.app_id = ug.app_id
+        WHERE ug.app_id = ? 
+            AND ug.playtime_minutes > 0 
+            AND hg.app_id IS NULL
+        ORDER BY ug.playtime_minutes DESC
         LIMIT 15
     `).all(game.app_id);
 

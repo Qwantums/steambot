@@ -54,6 +54,30 @@ module.exports = {
             sub
                 .setName('refresh')
                 .setDescription('Refresh your Steam playtime data')
+        )
+        .addSubcommand(sub =>
+            sub
+                .setName('hide')
+                .setDescription('Hide a game from leaderboards')
+                .addStringOption(option =>
+                    option
+                        .setName('game')
+                        .setDescription('Game name')
+                        .setRequired(true)
+                        .setAutocomplete(true)
+                )
+        )
+        .addSubcommand(sub =>
+            sub
+                .setName('unhide')
+                .setDescription('Unhide a previously hidden game')
+                .addStringOption(option =>
+                    option
+                        .setName('game')
+                        .setDescription('Game name')
+                        .setRequired(true)
+                        .setAutocomplete(true)
+                )
         ),
 
     async execute(interaction) {
@@ -66,6 +90,10 @@ module.exports = {
             await handleUnlink(interaction);
         } else if (sub === 'refresh') {
             await handleRefresh(interaction);
+        } else if (sub === 'hide') {
+            await handleHide(interaction);
+        } else if (sub === 'unhide') {
+            await handleUnhide(interaction);
         }
     },
 };
@@ -209,7 +237,7 @@ async function handleLink(interaction) {
         await interaction.editReply(
             `Linked Steam account **${personaName}** (\`${steamId64}\`).\n` +
             `Total playtime: **${totalHours.toLocaleString()}** hours across **${games.filter(g => (g.playtime_forever || 0) > 0).length}** games.\n\n` +
-            `Note: Steam may still return games you've hidden on your profile.`
+            `Note: Steam may still return games you've hidden on your profile. Use /steam hide to exclude them from leaderboards.`
         );
     } catch (err) {
         console.error(err);
@@ -229,6 +257,7 @@ async function handleUnlink(interaction) {
 
     // delete user data
     db.prepare('DELETE FROM user_games WHERE discord_id = ?').run(discordId);
+    db.prepare('DELETE FROM hidden_games WHERE discord_id = ?').run(discordId);
     db.prepare('DELETE FROM users WHERE discord_id = ?').run(discordId);
 
     await interaction.editReply('Your Steam account has been unlinked.');
@@ -327,4 +356,39 @@ async function handleRefresh(interaction) {
         console.error(err);
         await interaction.editReply('Failed to refresh Steam data.');
     }
+}
+
+async function handleHide(interaction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const discordId = interaction.user.id;
+    const appId = interaction.options.getString('game');
+
+    const game = db.prepare('SELECT name FROM user_games WHERE app_id = ? AND discord_id = ?').get(appId, discordId);
+    if (!game) {
+        return interaction.editReply('You don\'t have that game in your library.');
+    }
+
+    db.prepare(`
+        INSERT OR IGNORE INTO hidden_games (discord_id, app_id)
+        VALUES (?, ?)
+    `).run(discordId, appId);
+
+    await interaction.editReply(`**${game.name}** is now hidden from leaderboards.`);
+}
+
+async function handleUnhide(interaction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const discordId = interaction.user.id;
+    const appId = interaction.options.getString('game');
+
+    const result = db.prepare('DELETE FROM hidden_games WHERE discord_id = ? AND app_id = ?').run(discordId, appId);
+
+    if (result.changes === 0) {
+        return interaction.editReply('That game wasn\'t hidden.');
+    }
+
+    const game = db.prepare('SELECT name FROM user_games WHERE app_id = ? LIMIT 1').get(appId);
+    await interaction.editReply(`**${game?.name || 'Game'}** is no longer hidden.`);
 }

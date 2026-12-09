@@ -31,7 +31,7 @@
 ## Phase 4: Global Features
 - [ ] Global leaderboard
 - [ ] Global rank
-- [ ] Visibility rules (public vs opt-in)
+- [x] Visibility rules (public vs opt-in)
 
 ## Phase 5: Social & Profile
 - [ ] `/steam compare @user`

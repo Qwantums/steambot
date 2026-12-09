@@ -1,16 +1,16 @@
 # Steam + Discord Bot
 
 ## Phase 1: Linking & Basic Profile
-- [ ] Create database tables
+- [x] Create database tables
   - `users` (discord_id, steam_id, total_hours, last_updated)
   - `user_games` (discord_id, app_id, name, playtime_minutes, etc.)
   - `guilds` (guild_id + server settings)
   - `guild_members` (optional, for per-server opt-in tracking)
-- [ ] `/steam link` command
+- [x] `/steam link` command
   - Accepts SteamID or profile URL
   - Resolves vanity URLs
   - Stores Discord ↔ Steam mapping globally
-- [ ] `/steam profile` command
+- [x] `/steam profile` command
   - Shows a user’s total hours from cache
 
 ## Phase 2: Per-Server Total Time Leaderboard
@@ -20,7 +20,7 @@
   - Upserts games into `user_games`
   - Handles private profiles gracefully
 - [ ] Rate-limited background updater (or on-demand with cooldown)
-- [ ] `/steam leaderboard` (server-scoped)
+- [x] `/steam leaderboard` (server-scoped)
   - Looks up users in the current guild
   - Sorts by total hours
   - Shows top 10 (or paginated)
@@ -43,21 +43,8 @@
 - [ ] Refresh system scales (staggered updates + rate limiting)
 - [ ] Error handling and logging for API failures / private profiles
 
-## Phase 5: Premium Features
-- [ ] Define what “premium” means (server-wide or per-user)
-- [ ] Possible features:
-  - More frequent refreshes
-  - Longer leaderboard pages
-  - Custom game tracking / alerts
-  - Auto-posting stats channels
-  - Historical tracking (hours gained over time)
-  - Priority updates
-- [ ] Premium check (role, subscription, or database flag)
-- [ ] Gate premium commands/features
-
 ## Nice-to-Haves
-- [ ] Privacy message for private profiles
+- [x] Privacy message for private profiles
 - [ ] Cooldown on manual refreshes
-- [ ] Pagination on leaderboards
+- [x] Pagination on leaderboards
 - [ ] Clean embed formatting
-- [ ] 

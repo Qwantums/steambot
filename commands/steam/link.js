@@ -8,8 +8,10 @@ const REFRESH_COOLDOWN = 5 * 60 * 1000; // 5 minutes
 // link attempt tracking
 const linkAttempts = new Map();
 
-function cleanupLinkAttempts() {
+function cleanupMaps() {
     const now = Date.now();
+
+    // link attempts
     for (const [id, data] of linkAttempts) {
         if (data.lockedUntil > 0 && now > data.lockedUntil && data.count === 0) {
             linkAttempts.delete(id);
@@ -17,9 +19,16 @@ function cleanupLinkAttempts() {
             linkAttempts.delete(id);
         }
     }
+
+    // refresh cooldowns
+    for (const [id, timestamp] of refreshCooldowns) {
+        if (now - timestamp > REFRESH_COOLDOWN) {
+            refreshCooldowns.delete(id);
+        }
+    }
 }
 
-setInterval(cleanupLinkAttempts, 60 * 60 * 1000); // every hour
+setInterval(cleanupMaps, 30 * 60 * 1000); // every 30 minutes
 
 module.exports = {
     data: new SlashCommandBuilder()

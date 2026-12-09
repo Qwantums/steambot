@@ -30,7 +30,9 @@ const rest = new REST().setToken(process.env.DISCORD_TOKEN);
       { body: commands },
     );
     console.log(`Successfully reloaded ${data.length} guild commands.`);
+    process.exit(0);
   } catch (error) {
     console.error(error);
+    process.exit(1);
   }
 })();

@@ -1,51 +1,37 @@
-# Steam + Discord Bot
+# Steam Leaderboard
 
+Discord bot for linking Steam accounts and competing on playtime leaderboards.
 
-# TODO
+## Features
 
-## Phase 1: Linking & Basic Profile
-- [x] Create database tables
-  - `users` (discord_id, steam_id, steam_name, total_hours, last_updated)
-  - `user_games` (discord_id, app_id, name, playtime_minutes)
-  - `guilds` (guild_id + server settings)
-- [x] `/steam link`
-  - Accepts SteamID, vanity, or profile URL
-  - Resolves vanity URLs
-  - Stores Discord ↔ Steam mapping + games
-- [x] `/steam unlink`
-- [x] `/steam refresh` (with cooldown, adds/removes games)
-- [x] Privacy tip about hiding games on Steam
+### Account
+- Link / unlink Steam account (with confirmation)
+- Manual and scheduled playtime refreshes
+- Hide individual games from leaderboards
+- Opt out of the public global leaderboard
 
-## Phase 2: Server Leaderboards & Rank
-- [x] `/rank me` (personal rank)
-- [x] `/rank leaderboard` (paginated, top 50, your rank, #1 avatar)
-- [x] Member cache with rate-limit protection
-- [x] Mentions don’t ping
+### Rankings
+- Server rank + paginated leaderboard
+- Global rank + paginated leaderboard
+- Per-game rank and leaderboard
+- Personal rank always available
 
-## Phase 3: Per-Game Features
-- [x] Game lookup (name or app ID, fuzzy match)
-- [x] `/rank game <game>` (your rank in a specific game)
-- [x] `/rank leaderboard <game>` (per-game server leaderboard)
-- [x] Handle 0 hours / never played (already excluded)
+## Commands
 
-## Phase 4: Global Features
-- [x] Global leaderboard
-- [x] Global rank
-- [x] Visibility rules (public vs opt-in)
+- `/steam link` — Link your Steam account
+- `/steam unlink` — Unlink (confirmation required)
+- `/steam refresh` — Refresh playtime
+- `/steam hide` / `/steam unhide` — Hide or show a game
+- `/steam globalvisibility` — Toggle global leaderboard visibility
+- `/rank me` — Your server rank
+- `/rank leaderboard` — Server leaderboard
+- `/rank global` — Your global rank
+- `/rank globalleaderboard` — Global leaderboard
+- `/rank game` — Your rank in a game
+- `/rank gameleaderboard` — Game leaderboard
+- `/help` — Command list
 
-## Phase 5: Social & Profile
-- [ ] `/steam compare @user`
-- [ ] Better `/steam profile` embed (top games, avatar, etc.)
+## Privacy & Terms
 
-## Phase 6: Server Settings & Safety
-- [ ] Per-server settings system
-- [ ] Channel toggle (restrict commands to certain channels)
-- [ ] Customizable per-server game blacklist
-- [x] Unlink confirmation button
-
-## Nice-to-Haves
-- [x] Pagination
-- [x] Clean embeds
-- [ ] Hours gained / most improved
-- [ ] Recent activity
-- [ ] Admin force-refresh
+- [Privacy Policy](PRIVACY.md)
+- [Terms of Service](TERMS.md)

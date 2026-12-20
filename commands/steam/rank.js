@@ -3,7 +3,7 @@ const db = require('../../database.js');
 
 // member list cache
 const memberCache = new Map();
-const CACHE_TTL = 45_000;
+const CACHE_TTL = 2 * 60 * 60 * 1000;
 
 async function getServerMemberIds(guild) {
     const cached = memberCache.get(guild.id);

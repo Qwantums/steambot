@@ -161,7 +161,7 @@ async function handleGlobal(interaction) {
         .setTitle('Your Global Steam Rank')
         .setColor(0x1b2838)
         .setDescription(
-            `**#${rank}** globally\n` +
+            `**#${rank}** globally (including users hidden from the public leaderboard)\n` +
             `**${hours}** hours\n` +
             `Steam: **${steamName}**`
         )

@@ -177,6 +177,12 @@ async function handleLink(interaction) {
         }
     }
 
+    // check if this Steam account is already linked to another Discord user
+    const steamTaken = db.prepare('SELECT discord_id FROM users WHERE steam_id = ?').get(steamId64);
+    if (steamTaken) {
+        return interaction.editReply('That Steam account is already linked to another Discord user.');
+    }
+
     try {
         // fetch owned games
         const gamesRes = await fetch(

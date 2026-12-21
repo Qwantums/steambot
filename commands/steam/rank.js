@@ -17,7 +17,7 @@ async function getServerMemberIds(guild) {
         memberCache.set(guild.id, { ids, fetchedAt: Date.now() });
         return ids;
     } catch (err) {
-        console.warn('Member fetch rate limited, using stale cache:', err.message);
+        console.warn(err, 'Member fetch rate limited');
         return cached?.ids || new Set(guild.members.cache.keys());
     }
 }

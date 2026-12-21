@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } = require('discord.js');
 const db = require('../../database.js');
+const { logError } = require('../../utils/logger.js');
 
 // refresh cooldown tracking
 const refreshCooldowns = new Map();
@@ -173,6 +174,7 @@ async function handleLink(interaction) {
             steamId64 = match[1];
         } catch (err) {
             console.error(err);
+            logError(err, `Vanity resolve failed for: ${identifier}`);
             return interaction.editReply('Failed to contact the Steam API.');
         }
     }
@@ -207,7 +209,8 @@ async function handleLink(interaction) {
             const summaryData = await summaryRes.json();
             personaName = summaryData.response?.players?.[0]?.personaname || steamId64;
         } catch (err) {
-            console.error('Failed to fetch persona name:', err);
+            console.error(err, 'Failed to fetch persona name');
+            logError(err, 'Failed to fetch persona name');
         }
 
         // save user
@@ -246,7 +249,8 @@ async function handleLink(interaction) {
             `Note: Steam may still return games you've hidden on your profile. Use /steam hide to exclude them from leaderboards.`
         );
     } catch (err) {
-        console.error(err);
+        console.error(err, 'Steam link failed');
+        logError(err, 'Steam link failed');
         await interaction.editReply('Failed to fetch or save Steam data.');
     }
 }
@@ -405,7 +409,8 @@ async function handleRefresh(interaction) {
 
         await interaction.editReply(summary);
     } catch (err) {
-        console.error(err);
+        console.error(err, 'Steam refresh failed');
+        logError(err, 'Steam refresh failed');
         await interaction.editReply('Failed to refresh Steam data.');
     }
 }

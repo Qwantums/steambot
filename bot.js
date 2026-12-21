@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { startScheduler } = require('./utils/scheduledupdate.js');
 const db = require('./database.js');
+const { logError } = require('./utils/logger.js');
 
 // bot client setup
 const client = new Client({
@@ -73,8 +74,9 @@ client.on(Events.InteractionCreate, async interaction => {
 
     try {
         await command.execute(interaction);
-    } catch (error) {
-        console.error(error);
+    } catch (err) {
+        console.error(err);
+        logError(err, `Command failed: ${interaction.commandName}`);
         const reply = { content: 'There was an error while executing this command!', flags: MessageFlags.Ephemeral };
         if (interaction.replied || interaction.deferred) {
             await interaction.followUp(reply);

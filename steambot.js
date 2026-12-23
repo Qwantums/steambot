@@ -4,7 +4,7 @@ require('./database.js');
 const { Client, Events, GatewayIntentBits, Collection, MessageFlags } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
-const { startScheduler } = require('./utils/scheduledupdate.js');
+const { startScheduler } = require('./utils/scheduledUpdate.js');
 const db = require('./database.js');
 const { logError } = require('./utils/logger.js');
 

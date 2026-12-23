@@ -1,5 +1,6 @@
 const cron = require('node-cron');
 const db = require('../database.js');
+const { refreshUser } = require('./steamRefresh.js');
 
 function startScheduler() {
     // Sunday + Wednesday at 3:00 AM
@@ -9,7 +10,7 @@ function startScheduler() {
 
         for (const user of users) {
             try {
-                await refreshUser(user); // you'll extract this from your refresh command
+                await refreshUser(user);
                 await new Promise(r => setTimeout(r, 1500));
             } catch (err) {
                 console.error(`Failed to refresh ${user.discord_id}:`, err.message);
